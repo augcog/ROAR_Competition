@@ -1,0 +1,72 @@
+{
+  "causal.wp1779_1803_suppress_brake_ticks": {
+    "file": "competition_code/submission.py",
+    "baseline_value": 0,
+    "baseline_text": "        steerMultiplier = round((current_speed_kmh + 0.001) / 120, 3)\n",
+    "replacement_template": "        if not 1779 <= self.current_waypoint_idx <= 1803:\n            self._wp1799_suppressed_brake_ticks = 0\n        elif (\n            brake > 0\n            and getattr(self, \"_wp1799_suppressed_brake_ticks\", 0) < {value}\n        ):\n            throttle = 0.0\n            brake = 0.0\n            gear = max(1, int(current_speed_kmh / 60))\n            self._wp1799_suppressed_brake_ticks = (\n                getattr(self, \"_wp1799_suppressed_brake_ticks\", 0) + 1\n            )\n\n        steerMultiplier = round((current_speed_kmh + 0.001) / 120, 3)\n",
+    "type": "int", "minimum": 0, "maximum": 3, "required_matches": 1
+  },
+  "causal.wp1240_1295_throttle_cap_percent": {
+    "file": "competition_code/submission.py",
+    "baseline_value": 100,
+    "baseline_text": "        steerMultiplier = round((current_speed_kmh + 0.001) / 120, 3)\n",
+    "replacement_template": "        if 1240 <= self.current_waypoint_idx <= 1295:\n            throttle = min(throttle, {value} / 100.0)\n\n        steerMultiplier = round((current_speed_kmh + 0.001) / 120, 3)\n",
+    "type": "int", "minimum": 0, "maximum": 100, "required_matches": 1
+  },
+  "throttle.section_mu.1": {
+    "file": "competition_code/ThrottleController.py",
+    "baseline_value": 3.0,
+    "baseline_text": "            1: 3.00,\n",
+    "replacement_template": "            1: {value},\n",
+    "type": "float", "minimum": 0.1, "maximum": 10.0, "required_matches": 1
+  },
+  "throttle.section_mu.2": {
+    "file": "competition_code/ThrottleController.py",
+    "baseline_value": 3.35,
+    "baseline_text": "            2: 3.35,\n",
+    "replacement_template": "            2: {value},\n",
+    "type": "float", "minimum": 0.1, "maximum": 10.0, "required_matches": 1
+  },
+  "throttle.section_mu.3": {
+    "file": "competition_code/ThrottleController.py",
+    "baseline_value": 3.4,
+    "baseline_text": "            3: 3.4,\n",
+    "replacement_template": "            3: {value},\n",
+    "type": "float", "minimum": 0.1, "maximum": 10.0, "required_matches": 1
+  },
+  "throttle.section_mu.4": {
+    "file": "competition_code/ThrottleController.py",
+    "baseline_value": 2.95,
+    "baseline_text": "            4: 2.95,\n",
+    "replacement_template": "            4: {value},\n",
+    "type": "float", "minimum": 0.1, "maximum": 10.0, "required_matches": 1
+  },
+  "throttle.section_mu.6": {
+    "file": "competition_code/ThrottleController.py",
+    "baseline_value": 3.3,
+    "baseline_text": "            6: 3.3,\n",
+    "replacement_template": "            6: {value},\n",
+    "type": "float", "minimum": 0.1, "maximum": 10.0, "required_matches": 1
+  },
+  "throttle.section_mu.7": {
+    "file": "competition_code/ThrottleController.py",
+    "baseline_value": 2.75,
+    "baseline_text": "            7: 2.75,\n",
+    "replacement_template": "            7: {value},\n",
+    "type": "float", "minimum": 0.1, "maximum": 10.0, "required_matches": 1
+  },
+  "throttle.section_mu.8": {
+    "file": "competition_code/ThrottleController.py",
+    "baseline_value": 2.75,
+    "baseline_text": "            8: 2.75,\n",
+    "replacement_template": "            8: {value},\n",
+    "type": "float", "minimum": 0.1, "maximum": 10.0, "required_matches": 1
+  },
+  "throttle.section_mu.9": {
+    "file": "competition_code/ThrottleController.py",
+    "baseline_value": 2.1,
+    "baseline_text": "            9: 2.1\n",
+    "replacement_template": "            9: {value}\n",
+    "type": "float", "minimum": 0.1, "maximum": 10.0, "required_matches": 1
+  }
+}

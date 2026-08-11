@@ -2,11 +2,13 @@ import roar_py_interface
 import roar_py_carla
 from submission import RoarCompetitionSolution
 from infrastructure import RoarCompetitionAgentWrapper, ManualControlViewer
+from telemetry import RaceTelemetry
 from typing import List, Type, Optional, Dict, Any
 import carla
 import numpy as np
 import gymnasium as gym
 import asyncio
+import os
 
 class RoarCompetitionRule:
     def __init__(
@@ -115,6 +117,9 @@ async def evaluate_solution(
     max_seconds = 12000,
     enable_visualization : bool = False,
 ) -> Optional[Dict[str, Any]]:
+    telemetry = RaceTelemetry(
+        os.path.join(os.path.dirname(__file__), "telemetry")
+    )
     if enable_visualization:
         viewer = ManualControlViewer()
     
@@ -181,12 +186,19 @@ async def evaluate_solution(
     current_time = start_time
     await vehicle.receive_observation()
     await solution.initialize()
+    telemetry_tick = 0
 
     
     while True:
         # terminate if time out
         current_time = world.last_tick_elapsed_seconds
         if current_time - start_time > max_seconds:
+            telemetry_path = telemetry.write(
+                "timeout",
+                current_time - start_time,
+                world.control_timestep,
+            )
+            print(f"Telemetry saved to {telemetry_path}")
             vehicle.close()
             return None
         
@@ -198,10 +210,37 @@ async def evaluate_solution(
         # terminate if there is major collision
         collision_impulse_norm = np.linalg.norm(collision_sensor.get_last_observation().impulse_normal)
         if collision_impulse_norm > 100.0:
-            # vehicle.close()
+            telemetry.record_collision(collision_impulse_norm)
             print(f"major collision of tensity {collision_impulse_norm}")
-            # return None
-            await rule.respawn()
+            collision_location = location_sensor.get_last_gym_observation()
+            collision_velocity = velocity_sensor.get_last_gym_observation()
+            elapsed_time = current_time - start_time
+            telemetry_path = telemetry.write(
+                "collision",
+                elapsed_time,
+                world.control_timestep,
+                terminal_event={
+                    "terminal_tick": telemetry_tick,
+                    "official_waypoint_index": rule.furthest_waypoints_index,
+                    "custom_waypoint_index": int(
+                        getattr(solution, "current_waypoint_idx", -1)
+                    ),
+                    "section": int(getattr(solution, "current_section", -1)),
+                    "lap": int(getattr(solution, "lapNum", -1)),
+                    "location": [float(value) for value in collision_location],
+                    "speed_kmh": float(np.linalg.norm(collision_velocity) * 3.6),
+                    "collision_impulse": float(collision_impulse_norm),
+                },
+            )
+            print(f"Telemetry saved to {telemetry_path}")
+            vehicle.close()
+            if enable_visualization:
+                viewer.close()
+            return {
+                "status": "collision",
+                "elapsed_time": elapsed_time,
+                "telemetry_path": telemetry_path,
+            }
         
         if rule.lap_finished():
             break
@@ -211,21 +250,40 @@ async def evaluate_solution(
                 vehicle.close()
                 return None
 
-        await solution.step()
+        control = await solution.step()
+        telemetry_tick += 1
+        telemetry.record_tick(
+            telemetry_tick,
+            current_time - start_time,
+            location_sensor.get_last_gym_observation(),
+            velocity_sensor.get_last_gym_observation(),
+            control,
+            rule.furthest_waypoints_index,
+            solution,
+            collision_impulse_norm,
+        )
         await world.step()
     
     print("end of the loop")
     end_time = world.last_tick_elapsed_seconds
+    telemetry_path = telemetry.write(
+        "finished",
+        end_time - start_time,
+        world.control_timestep,
+    )
+    print(f"Telemetry saved to {telemetry_path}")
     vehicle.close()
     if enable_visualization:
         viewer.close()
     
     return {
+        "status": "finished",
         "elapsed_time" : end_time - start_time,
+        "telemetry_path": telemetry_path,
     }
 
 async def main():
-    carla_client = carla.Client('127.0.0.1', 2000)
+    carla_client = carla.Client('172.31.86.36', 2000)
     carla_client.set_timeout(5.0)
     roar_py_instance = roar_py_carla.RoarPyCarlaInstance(carla_client)
     world = roar_py_instance.world
@@ -238,7 +296,15 @@ async def main():
         enable_visualization=True
     )
     if evaluation_result is not None:
-        print("Solution finished in {} seconds".format(evaluation_result["elapsed_time"]))
+        if evaluation_result["status"] == "finished":
+            print("Solution finished in {} seconds".format(evaluation_result["elapsed_time"]))
+        else:
+            print(
+                "Solution terminated on {} after {} seconds".format(
+                    evaluation_result["status"],
+                    evaluation_result["elapsed_time"],
+                )
+            )
     else:
         print("Solution failed to finish in time")
 
