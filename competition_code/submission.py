@@ -66,8 +66,7 @@ def start_shadow():
 
 class RoarCompetitionSolution:
     def __init__(self, maneuverable_waypoints, vehicle, camera_sensor, location_sensor,
-                 velocity_sensor, rpy_sensor, occupancy_map_sensor, collision_sensor,
-                 target_speed=34.25):
+                 velocity_sensor, rpy_sensor, occupancy_map_sensor, collision_sensor):
         self.vehicle = vehicle
         self.location, self.velocity, self.rpy, self.collision = location_sensor, velocity_sensor, rpy_sensor, collision_sensor
         with np.load(assets / "policy.npz", allow_pickle=False) as data:
