@@ -118,4 +118,4 @@ class RoarCompetitionSolution:
         self.previous_position, self.previous_velocity = p, v
         self.tick += 1
         if self.tick % 400 == 0:
-            print(f"PPO: {self.tick * 0.05:.0f}s, {np.linalg.norm(v) * 3.6:.1f} km/h", flush=True)
+            print(f"SIM: {self.tick * 0.05:.0f}s, {np.linalg.norm(v) * 3.6:.1f} km/h", flush=True)
