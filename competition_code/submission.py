@@ -75,7 +75,7 @@ class RoarCompetitionSolution:
         env = MonzaEnv(paths=("carla",))
         self.env = env
         self.batch = BatchMonzaEnv(1, 1, 123, env=env, simulator=lambda *_: None)
-        command = self.vehicle.apply_action(dict(throttle=1.0, steer=0.0, brake=1.0, hand_brake=0.0,
+        command = self.vehicle.apply_action(dict(throttle=1.0, steer=0.0, brake=0.0, hand_brake=1.0,
                                                  reverse=False, target_gear=1))
         try:
             command.send(None)
@@ -121,8 +121,8 @@ class RoarCompetitionSolution:
             self.controls[0] = sample_controls(obs, self.policy, np.asarray(tires, dtype=np.float32))
             steer, throttle, brake = map(float, self.controls[0])
             if self.tick == 0:
-                self.controls[0] = (steer, 1.0, 1.0)
-                await self.vehicle.apply_action(dict(steer=steer, throttle=1.0, brake=1.0, hand_brake=0.0,
+                self.controls[0] = (steer, 1.0, 0.0)
+                await self.vehicle.apply_action(dict(steer=steer, throttle=1.0, brake=0.0, hand_brake=0.0,
                                                      reverse=True, target_gear=1))
             else:
                 await self.vehicle.apply_action(dict(steer=steer, throttle=throttle, brake=brake,
